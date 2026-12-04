@@ -208,7 +208,10 @@ resource "mixpanel_metric" "corrupt" {
 // (%Y-%m-%dT%H:%M:%SZ) runs at plan time and that a valid expires is sent on
 // the create wire.
 func TestAccServiceAccount_expiresValidatedAtPlan(t *testing.T) {
-	srv := newMockServer(t, mockOpts{enveloped: true})
+	srv := newMockServer(t, mockOpts{
+		enveloped:      true,
+		createDefaults: map[string]any{"role": "no role", "projects": []any{}, "user": 100},
+	})
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testProtoV6,

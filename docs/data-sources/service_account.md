@@ -9,6 +9,8 @@ description: |-
 
 Reads a Mixpanel service account — an API credential used for programmatic access to Mixpanel. Service accounts enable automation and integration workflows without using individual user credentials.
 
+The `role` attribute is the account's organization role. `projects` contains its explicit project grants, ordered by numeric project ID, with each role label preserved as returned by Mixpanel. When account details omit these fields, the data source reads the organization account list and joins the account's numeric user ID to the organization project user lists. A failed or incomplete permission lookup returns an error.
+
 ## Example Usage
 
 ```terraform
@@ -38,5 +40,16 @@ See the [mixpanel_service_account](../resources/service_account.md) resource to 
 - `expires` (String)
 - `id` (Number) The ID of this resource.
 - `last_used` (String)
+- `projects` (Attributes List) Explicit project grants (see [below for nested schema](#nestedatt--projects)).
+- `role` (String) Organization role.
 - `user` (Number)
 - `username` (String)
+
+
+<a id="nestedatt--projects"></a>
+### Nested Schema for `projects`
+
+#### Read-Only
+
+- `id` (Number) Project ID.
+- `role` (String) Project role label.

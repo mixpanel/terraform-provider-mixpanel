@@ -3154,6 +3154,15 @@ def emit_rpc_assoc(name, man, outdir, module):
     schema_path = os.path.join(pkg_dir, "%s_resource_gen.go" % name)
     open(schema_path, "w").write(schema_src)
 
+    # Hand-written exception: the typed ServiceAccountModel response nests numeric
+    # project grants under an account. Generic recursive key search cannot read it
+    # or reconstruct import state; preserve the reviewed implementation on regen.
+    if name == "service_account_project":
+        res_path = os.path.join(outdir, "%s_resource.go" % name)
+        if not os.path.exists(res_path):
+            raise RuntimeError("missing hand-written service_account_project_resource.go")
+        return [schema_path]
+
     res_src = RPC_ASSOC_RESOURCE_TMPL.format(
         module=module,
         entity=name,
@@ -3603,15 +3612,17 @@ def main():
             import_state_body=import_state_body,
             update_path_method=update_path_method,
         )
-        path = os.path.join(OUTDIR, "%s_resource.go" % name)
-        open(path, "w").write(src)
-        written.append(path)
+        # Preserve the service-account refresh implementation and its mock fixture.
+        if name != "service_account":
+            path = os.path.join(OUTDIR, "%s_resource.go" % name)
+            open(path, "w").write(src)
+            written.append(path)
 
-        # Generated mock-server acceptance test for this resource.
-        test_src = render_test_file(name, ent, rspec["schema"]["attributes"])
-        test_path = os.path.join(OUTDIR, "%s_resource_test.go" % name)
-        open(test_path, "w").write(test_src)
-        written.append(test_path)
+            # Generated mock-server acceptance test for this resource.
+            test_src = render_test_file(name, ent, rspec["schema"]["attributes"])
+            test_path = os.path.join(OUTDIR, "%s_resource_test.go" % name)
+            open(test_path, "w").write(test_src)
+            written.append(test_path)
 
         # Registry-convention import examples (import.sh + config-driven import.tf).
         write_import_examples(ent, written)
@@ -3699,9 +3710,11 @@ def main():
             results_map=go_bool(ent["results_map"]),
             ds_extras_project=ds_extras_project,
         )
-        path = os.path.join(OUTDIR, "%s_data_source.go" % name)
-        open(path, "w").write(src)
-        written.append(path)
+        # Service-account permissions require hand-written refresh logic.
+        if name != "service_account":
+            path = os.path.join(OUTDIR, "%s_data_source.go" % name)
+            open(path, "w").write(src)
+            written.append(path)
 
         # Plural "list" data source for the GREEN-12. The list path is the entity's
         # collection (already workspace-resolved for feature_flag via OVERRIDES);
